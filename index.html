@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Tables and Charts (SI Units) — Appendix 1</title>
+  <style>
+    :root {
+      --toolbar-h: 40px;
+      --pt: 1.32px; /* updated dynamically by zoom / fit-width */
+      --bg-viewer: #525659;
+      --bg-bar: #323639;
+      --border-bar: #222527;
+      --text-bar: #f1f3f4;
+      --text-muted: #bdc1c6;
+      --accent-hover: rgba(255, 255, 255, 0.11);
+      --hdr-bg: #e0d4d1;
+      --hl-color: rgba(255, 236, 0, 0.45);
+      --hl-border: rgba(176, 138, 0, 0.6);
+      --hl-hover: rgba(255, 234, 0, 0.16);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: calc(var(--toolbar-h) + 115px);
+      background: var(--bg-viewer);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-viewer);
+      color: var(--text-bar);
+      min-height: 100vh;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 6px;
+      left: 6px;
+      z-index: 200;
+      padding: 6px 12px;
+      background: #1a73e8;
+      color: #fff;
+      border-radius: 4px;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    /* ─── Minimal PDF-style Top Toolbar ─── */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--toolbar-h);
+      z-index: 100;
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border-bar);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .toolbar-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tb-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-bar);
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease;
+    }
+
+    .tb-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .tb-btn:focus-visible,
+    .tb-input:focus-visible,
+    .toc-item:focus-visible {
+      outline: 2px solid #8ab4f8;
+      outline-offset: 1px;
+    }
+
+    .tb-btn[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tb-btn svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tb-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 0 4px;
+    }
+
+    .tb-input {
+      width: 40px;
+      height: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      background: #1f2224;
+      color: var(--text-bar);
+      text-align: center;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      padding: 0 4px;
+    }
+
+    .tb-input:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .tb-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .tb-doc-title {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 24vw;
+      margin-left: 4px;
+    }
+
+    .tb-clear {
+      background: rgba(255, 236, 0, 0.18);
+      color: #fff3a1;
+      border: 1px solid rgba(255, 236, 0, 0.35);
+      font-size: 12px;
+      height: 24px;
+      padding: 0 8px;
+    }
+
+    .tb-clear:hover {
+      background: rgba(255, 236, 0, 0.28);
+    }
+
+    .tb-clear[hidden] {
+      display: none;
+    }
+
+    /* ─── Tables Dropdown (Contents) ─── */
+    .toc-popover {
+      position: fixed;
+      top: calc(var(--toolbar-h) + 4px);
+      left: 10px;
+      width: 340px;
+      max-width: calc(100vw - 20px);
+      max-height: calc(100vh - var(--toolbar-h) - 18px);
+      overflow-y: auto;
+      background: #2b2e31;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      padding: 6px;
+      z-index: 120;
+    }
+
+    .toc-popover[hidden] {
+      display: none;
+    }
+
+    .toc-item {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-bar);
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .toc-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .toc-item.is-active {
+      background: rgba(178, 34, 34, 0.34);
+    }
+
+    .toc-code {
+      font-weight: 600;
+      color: #f3a6a6;
+      flex: 0 0 74px;
+      font-size: 11.5px;
+    }
+
+    .toc-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #e8eaed;
+    }
+
+    .toc-pg {
+      flex: 0 0 auto;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ─── Slim Search Bar ─── */
+    .find-bar {
+      position: fixed;
+      top: calc(var(--toolbar-h) + 6px);
+      right: 12px;
+      z-index: 120;
+      background: #2b2e31;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+    }
+
+    .find-bar[hidden] {
+      display: none;
+    }
+
+    .find-input {
+      width: 190px;
+      height: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      background: #1f2224;
+      color: var(--text-bar);
+      font-size: 12.5px;
+      padding: 0 8px;
+    }
+
+    .find-input:focus-visible {
+      outline: 2px solid #8ab4f8;
+      outline-offset: 0;
+    }
+
+    .find-count {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ─── PDF Document Canvas ─── */
+    .viewer {
+      padding: calc(var(--toolbar-h) + 14px) 16px 32px;
+      min-width: min-content;
+    }
+
+    .pdf-page {
+      position: relative;
+      width: calc(var(--pw) * var(--pt));
+      height: calc(var(--ph) * var(--pt));
+      margin: 0 auto 14px;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+      color-scheme: light;
+    }
+
+    .pdf-page-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* ─── Clickable Page 1 TOC links ─── */
+    .toc-hitbox {
+      position: absolute;
+      display: block;
+      z-index: 6;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .toc-hitbox:hover {
+      background: rgba(196, 30, 38, 0.08);
+    }
+
+    .toc-hitbox:focus-visible {
+      outline: 2px solid #b41820;
+      outline-offset: 1px;
+    }
+
+    /* ─── Interactive Row Highlight Overlays ─── */
+    .row-hit {
+      position: absolute;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      z-index: 5;
+      pointer-events: auto;
+      mix-blend-mode: multiply;
+      transition: background-color 0.06s ease;
+    }
+
+    .row-hit:hover {
+      background: var(--hl-hover);
+    }
+
+    .row-hit[aria-pressed="true"] {
+      background: var(--hl-color);
+      box-shadow: inset 0 0 0 0.75px var(--hl-border);
+    }
+
+    .row-hit:focus-visible {
+      outline: 2px solid #a07a00;
+      outline-offset: -1px;
+      z-index: 8;
+    }
+
+    /* ─── Sticky Exact Vector Table Headers ─── */
+    .table-sticky-region,
+    .subhdr-sticky-region {
+      position: absolute;
+      pointer-events: none;
+      /* Disable scroll anchoring on direct parent of sticky header per modern CSS guidance */
+      overflow-anchor: none;
+    }
+
+    .sticky-header-slot {
+      position: sticky;
+      top: var(--toolbar-h);
+      z-index: 20;
+      container-type: scroll-state;
+      container-name: table-hdr;
+    }
+
+    .sticky-subhdr-slot {
+      position: sticky;
+      top: var(--sub-top);
+      z-index: 15;
+      container-type: scroll-state;
+      container-name: table-subhdr;
+    }
+
+    .sticky-crop {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      background: var(--hdr-bg);
+      opacity: 0; /* completely invisible while unstuck so original page renders untouched */
+      transition: box-shadow 0.14s ease;
+    }
+
+    .sticky-crop img {
+      position: absolute;
+      max-width: none;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Reveal crisp opaque pinned header only when actually stuck at the top */
+    @container table-hdr scroll-state(stuck: top) {
+      .sticky-crop {
+        opacity: 1;
+        box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.24);
+      }
+    }
+
+    @container table-subhdr scroll-state(stuck: top) {
+      .sticky-crop {
+        opacity: 1;
+        box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.24);
+      }
+    }
+
+    /* Fallback class driven by scroll sync for browsers without scroll-state queries */
+    .sticky-header-slot.is-stuck .sticky-crop {
+      opacity: 1;
+      box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.24);
+    }
+
+    /* Merge seamlessly with a stuck sub-header directly below (no double shadow seam) */
+    .sticky-header-slot.has-stuck-sub .sticky-crop {
+      box-shadow: none !important;
+    }
+
+    .sticky-subhdr-slot.is-stuck .sticky-crop {
+      opacity: 1;
+      box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.24);
+    }
+
+    @media (forced-colors: active) {
+      .row-hit[aria-pressed="true"] {
+        outline: 2px solid Highlight;
+        outline-offset: -1px;
+      }
+      .sticky-header-slot.is-stuck .sticky-crop,
+      .sticky-subhdr-slot.is-stuck .sticky-crop {
+        border-bottom: 2px solid CanvasText;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .tb-doc-title {
+        display: none;
+      }
+      .toolbar-center {
+        position: static;
+        transform: none;
+      }
+    }
+
+    @media print {
+      .toolbar, .toc-popover, .find-bar, .sticky-header-slot, .sticky-subhdr-slot {
+        display: none !important;
+      }
+      .viewer {
+        padding: 0;
+        background: #fff;
+      }
+      .pdf-page {
+        margin: 0;
+        box-shadow: none;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#viewer" class="skip-link visually-hidden">Skip to document pages</a>
+
+  <header class="toolbar">
+    <nav class="toolbar-group" aria-label="Document contents">
+      <button type="button" class="tb-btn" id="tocToggle" aria-expanded="false" aria-controls="tocPopover" aria-label="Tables and figures list">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+        <span>Tables</span>
+      </button>
+      <span class="tb-doc-title">Appendix 1 — Property Tables &amp; Charts (SI)</span>
+    </nav>
+
+    <div class="toolbar-center" role="group" aria-label="Page navigation">
+      <button type="button" class="tb-btn" id="prevPage" aria-label="Previous page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <label for="pageInput" class="visually-hidden">Page number</label>
+      <input type="text" inputmode="numeric" id="pageInput" class="tb-input" value="1" aria-label="Current PDF page">
+      <span class="tb-meta" id="pageTotal">/ 44 <span id="bookPageHint">(p. 851)</span></span>
+      <button type="button" class="tb-btn" id="nextPage" aria-label="Next page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-group" role="group" aria-label="View controls">
+      <button type="button" class="tb-btn tb-clear" id="clearHl" hidden aria-label="Clear row highlight">
+        <span>Clear highlight</span>
+      </button>
+      <button type="button" class="tb-btn" id="findToggle" aria-expanded="false" aria-controls="findBar" aria-label="Search tables">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+      </button>
+      <span class="tb-divider" aria-hidden="true"></span>
+      <button type="button" class="tb-btn" id="zoomOut" aria-label="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <span class="tb-meta" id="zoomLabel" style="min-width: 38px; text-align: center;">100%</span>
+      <button type="button" class="tb-btn" id="zoomIn" aria-label="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button type="button" class="tb-btn" id="fitWidth" aria-label="Fit to window width" title="Fit to width">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav id="tocPopover" class="toc-popover" aria-label="Tables and figures" hidden></nav>
+
+  <div id="findBar" class="find-bar" role="search" aria-label="Find in document" hidden>
+    <label for="findInput" class="visually-hidden">Find substance, table, or value</label>
+    <input type="search" id="findInput" class="find-input" placeholder="Find table or value…">
+    <span class="find-count" id="findCount"></span>
+    <button type="button" class="tb-btn" id="findPrev" aria-label="Previous match">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+    <button type="button" class="tb-btn" id="findNext" aria-label="Next match">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <button type="button" class="tb-btn" id="findClose" aria-label="Close search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <main id="viewer" class="viewer" tabindex="-1"></main>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js"></script>
+  <script>
+    (() => {
+      const DATA = window.PDF_DATA;
+      if (!DATA) return;
+
+      const viewer = document.getElementById("viewer");
+      const tocPopover = document.getElementById("tocPopover");
+      const tocToggle = document.getElementById("tocToggle");
+      const pageInput = document.getElementById("pageInput");
+      const pageTotal = document.getElementById("pageTotal");
+      const bookPageHint = document.getElementById("bookPageHint");
+      const prevPageBtn = document.getElementById("prevPage");
+      const nextPageBtn = document.getElementById("nextPage");
+      const zoomOutBtn = document.getElementById("zoomOut");
+      const zoomInBtn = document.getElementById("zoomIn");
+      const fitWidthBtn = document.getElementById("fitWidth");
+      const zoomLabel = document.getElementById("zoomLabel");
+      const clearHlBtn = document.getElementById("clearHl");
+      const findToggle = document.getElementById("findToggle");
+      const findBar = document.getElementById("findBar");
+      const findInput = document.getElementById("findInput");
+      const findCount = document.getElementById("findCount");
+      const findPrev = document.getElementById("findPrev");
+      const findNext = document.getElementById("findNext");
+      const findClose = document.getElementById("findClose");
+      const announcer = document.getElementById("announcer");
+
+      const TOTAL_PAGES = DATA.pages.length;
+      const PAGE_W_PT = 612;
+      const TOOLBAR_H = 40;
+      const BASE_PT = 1.42; // 100% display scale (~869px wide page, crisp & readable)
+
+      let zoomFactor = computeDefaultZoom();
+      let currentPage = 1;
+      let lastFocusedRow = null;
+      const highlightedRows = new Set();
+
+      // ─── Render TOC Dropdown ───
+      const tocButtons = DATA.toc.map((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toc-item";
+        btn.dataset.page = item.page;
+        btn.innerHTML =
+          `<span class="toc-code">${escapeHtml(item.code)}</span>` +
+          `<span class="toc-label">${escapeHtml(item.title)}</span>` +
+          `<span class="toc-pg">${item.bookPage}</span>`;
+        btn.addEventListener("click", () => {
+          jumpToPage(item.page);
+          setTocOpen(false);
+        });
+        tocPopover.appendChild(btn);
+        return btn;
+      });
+
+      // ─── Build Exact-Fidelity PDF Pages + Sticky Headers + Row Overlays ───
+      const pageEls = [];
+      const rowRegistry = new Map(); // key "p-t-c" -> sorted array of row button elements
+      const stickySlots = [];
+
+      const frag = document.createDocumentFragment();
+      for (const p of DATA.pages) {
+        const section = document.createElement("section");
+        section.className = "pdf-page";
+        section.id = `page-${p.page}`;
+        section.dataset.page = p.page;
+        section.style.setProperty("--pw", p.w);
+        section.style.setProperty("--ph", p.h);
+        section.setAttribute("aria-label", `Page ${p.page} (book page ${p.bookPage})`);
+
+        // Exact vector page rendering (text_as_path=True SVG)
+        const img = document.createElement("img");
+        img.className = "pdf-page-img";
+        img.src = p.svg;
+        img.alt = p.tables.length
+          ? `${p.tables.map((t) => t.title).join(", ")}, page ${p.bookPage}`
+          : `Appendix 1 page ${p.bookPage}`;
+        img.decoding = "async";
+        img.loading = p.page <= 4 ? "eager" : "lazy";
+        section.appendChild(img);
+
+        // Page 1 clickable TOC links
+        if (p.tocLinks && p.tocLinks.length) {
+          for (const lk of p.tocLinks) {
+            const a = document.createElement("a");
+            a.className = "toc-hitbox";
+            a.href = `#page-${lk.page}`;
+            a.setAttribute("aria-label", `Jump to ${lk.label}`);
+            a.style.left = `calc(${lk.x0} * var(--pt))`;
+            a.style.top = `calc(${lk.y0} * var(--pt))`;
+            a.style.width = `calc(${lk.x1 - lk.x0} * var(--pt))`;
+            a.style.height = `calc(${lk.y1 - lk.y0} * var(--pt))`;
+            a.addEventListener("click", (e) => {
+              e.preventDefault();
+              jumpToPage(lk.page);
+            });
+            section.appendChild(a);
+          }
+        }
+
+        // Tables: sticky vector header (+ optional subheaders) + clickable full-row hitboxes
+        p.tables.forEach((t, ti) => {
+          const hasSubs = Boolean(t.subheaders && t.subheaders.length);
+          const padTop = 0.5;
+          const padBot = hasSubs ? 0.3 : 0.7;
+          const hdrY0 = t.headerY0 - padTop;
+          const hdrY1 = t.headerY1 + padBot;
+          const hdrH = hdrY1 - hdrY0;
+          const boxW = t.boxX1 - t.boxX0;
+          const subX0 = t.subX0 != null ? t.subX0 : t.boxX0;
+          const subW = t.boxX1 - subX0;
+
+          // Clickable row buttons (rendered underneath sticky header z-index)
+          t.rows.forEach((r, ri) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "row-hit";
+            btn.dataset.page = p.page;
+            btn.dataset.table = ti;
+            btn.dataset.row = ri;
+            btn.dataset.col = r.col;
+            btn.setAttribute("aria-pressed", "false");
+            btn.setAttribute("aria-label", `${t.title} row: ${r.label}`);
+            // Roving tabindex: only first row of each table is in Tab order by default
+            btn.tabIndex = ri === 0 ? 0 : -1;
+            btn.style.left = `calc(${r.x0} * var(--pt))`;
+            btn.style.top = `calc(${r.y0} * var(--pt))`;
+            btn.style.width = `calc(${r.x1 - r.x0} * var(--pt))`;
+            btn.style.height = `calc(${r.y1 - r.y0} * var(--pt))`;
+            section.appendChild(btn);
+
+            const regKey = `${p.page}-${ti}-${r.col}`;
+            if (!rowRegistry.has(regKey)) rowRegistry.set(regKey, []);
+            rowRegistry.get(regKey).push(btn);
+          });
+
+          // Main sticky header region spanning [hdrY0 .. bodyY1]
+          const mainHdrX0 = t.subX0 != null ? t.subX0 : t.boxX0;
+          const mainHdrW = t.boxX1 - mainHdrX0;
+          const region = document.createElement("div");
+          region.className = "table-sticky-region";
+          region.style.left = `calc(${mainHdrX0} * var(--pt))`;
+          region.style.width = `calc(${mainHdrW} * var(--pt))`;
+          region.style.top = `calc(${hdrY0} * var(--pt))`;
+          region.style.height = `calc(${t.bodyY1 - hdrY0} * var(--pt))`;
+
+          const slot = document.createElement("div");
+          slot.className = "sticky-header-slot";
+
+          const crop = document.createElement("div");
+          crop.className = "sticky-crop";
+          crop.style.height = `calc(${hdrH} * var(--pt))`;
+
+          const hdrImg = document.createElement("img");
+          hdrImg.src = p.svg;
+          hdrImg.alt = "";
+          hdrImg.setAttribute("aria-hidden", "true");
+          hdrImg.loading = p.page <= 4 ? "eager" : "lazy";
+          hdrImg.decoding = "async";
+          hdrImg.style.width = `calc(${p.w} * var(--pt))`;
+          hdrImg.style.height = `calc(${p.h} * var(--pt))`;
+          hdrImg.style.left = `calc(${-mainHdrX0} * var(--pt))`;
+          hdrImg.style.top = `calc(${-hdrY0} * var(--pt))`;
+
+          crop.appendChild(hdrImg);
+          slot.appendChild(crop);
+          region.appendChild(slot);
+          section.appendChild(region);
+
+          const subSlotsForTable = [];
+          stickySlots.push({ slot, region, hdrH: 0, subSlots: subSlotsForTable });
+
+          // Optional left-stub sticky header (keeps multi-row left header like "Temperature, K" intact)
+          if (t.subX0 != null && t.leftHdrEndY != null) {
+            const lhEnd = t.leftHdrEndY + 0.6;
+            const lhH = lhEnd - hdrY0;
+            const lRegion = document.createElement("div");
+            lRegion.className = "table-sticky-region";
+            lRegion.style.left = `calc(${t.boxX0} * var(--pt))`;
+            lRegion.style.width = `calc(${t.subX0 - t.boxX0} * var(--pt))`;
+            lRegion.style.top = `calc(${hdrY0} * var(--pt))`;
+            lRegion.style.height = `calc(${t.bodyY1 - hdrY0} * var(--pt))`;
+
+            const lSlot = document.createElement("div");
+            lSlot.className = "sticky-header-slot";
+            const lCrop = document.createElement("div");
+            lCrop.className = "sticky-crop";
+            lCrop.style.height = `calc(${lhH} * var(--pt))`;
+            const lImg = document.createElement("img");
+            lImg.src = p.svg;
+            lImg.alt = "";
+            lImg.setAttribute("aria-hidden", "true");
+            lImg.loading = p.page <= 4 ? "eager" : "lazy";
+            lImg.decoding = "async";
+            lImg.style.width = `calc(${p.w} * var(--pt))`;
+            lImg.style.height = `calc(${p.h} * var(--pt))`;
+            lImg.style.left = `calc(${-t.boxX0} * var(--pt))`;
+            lImg.style.top = `calc(${-hdrY0} * var(--pt))`;
+
+            lCrop.appendChild(lImg);
+            lSlot.appendChild(lCrop);
+            lRegion.appendChild(lSlot);
+            section.appendChild(lRegion);
+            stickySlots.push({ slot: lSlot, region: lRegion, hdrH: 0, subSlots: [] });
+          }
+
+          // Optional sticky sub-headers (e.g. P = 0.20 MPa blocks in A-6, A-7, A-13, A-2b, A-19, A-20, A-23)
+          if (hasSubs) {
+            for (const sub of t.subheaders) {
+              const sy0 = sub.y0 + 0.15;
+              const sy1 = sub.y1 + 0.6;
+              const sH = sy1 - sy0;
+
+              const sRegion = document.createElement("div");
+              sRegion.className = "subhdr-sticky-region";
+              sRegion.style.left = `calc(${subX0} * var(--pt))`;
+              sRegion.style.width = `calc(${subW} * var(--pt))`;
+              sRegion.style.top = `calc(${sy0} * var(--pt))`;
+              sRegion.style.height = `calc(${sub.endY - sy0} * var(--pt))`;
+
+              const sSlot = document.createElement("div");
+              sSlot.className = "sticky-subhdr-slot";
+              sSlot.style.setProperty("--sub-top", `calc(${TOOLBAR_H}px + ${hdrH} * var(--pt))`);
+
+              const sCrop = document.createElement("div");
+              sCrop.className = "sticky-crop";
+              sCrop.style.height = `calc(${sH} * var(--pt))`;
+
+              const sImg = document.createElement("img");
+              sImg.src = p.svg;
+              sImg.alt = "";
+              sImg.setAttribute("aria-hidden", "true");
+              sImg.loading = p.page <= 4 ? "eager" : "lazy";
+              sImg.decoding = "async";
+              sImg.style.width = `calc(${p.w} * var(--pt))`;
+              sImg.style.height = `calc(${p.h} * var(--pt))`;
+              sImg.style.left = `calc(${-subX0} * var(--pt))`;
+              sImg.style.top = `calc(${-sy0} * var(--pt))`;
+
+              sCrop.appendChild(sImg);
+              sSlot.appendChild(sCrop);
+              sRegion.appendChild(sSlot);
+              section.appendChild(sRegion);
+              const entry = { slot: sSlot, region: sRegion, hdrH, subSlots: [] };
+              stickySlots.push(entry);
+              subSlotsForTable.push(entry);
+            }
+          }
+        });
+
+        pageEls.push(section);
+        frag.appendChild(section);
+      }
+      viewer.appendChild(frag);
+
+      // ─── Sticky Header Visibility Sync (works smoothly in ALL browsers!) ───
+      // Use IntersectionObserver + rAF scroll check so .is-stuck is exact at every zoom level
+      // even in browsers that don't yet support CSS @container scroll-state(stuck: top).
+      let stuckRaf = 0;
+      function updateStuckStates() {
+        stuckRaf = 0;
+        const ptPx = BASE_PT * zoomFactor;
+        for (const item of stickySlots) {
+          const rect = item.region.getBoundingClientRect();
+          const stickLine = TOOLBAR_H + item.hdrH * ptPx;
+          const stuck = rect.top < stickLine - 0.5 && rect.bottom > stickLine + 12;
+          item.slot.classList.toggle("is-stuck", stuck);
+          item._stuck = stuck;
+        }
+        // Suppress main header shadow whenever a sub-header is stuck directly underneath
+        for (const item of stickySlots) {
+          if (item.subSlots && item.subSlots.length) {
+            const anySubStuck = item.subSlots.some((s) => s._stuck);
+            item.slot.classList.toggle("has-stuck-sub", anySubStuck);
+          }
+        }
+      }
+      function scheduleStuckUpdate() {
+        if (!stuckRaf) stuckRaf = requestAnimationFrame(updateStuckStates);
+      }
+      window.addEventListener("scroll", scheduleStuckUpdate, { passive: true });
+      window.addEventListener("resize", () => {
+        scheduleStuckUpdate();
+      }, { passive: true });
+
+      // ─── Row Highlight Click Handler (Event Delegation) ───
+      viewer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".row-hit");
+        if (!btn) return;
+        const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+        toggleRowHighlight(btn, additive);
+      });
+
+      function toggleRowHighlight(btn, additive = false) {
+        const already = btn.getAttribute("aria-pressed") === "true";
+        if (!additive) {
+          const hadMultiple = highlightedRows.size > 1;
+          for (const prev of highlightedRows) {
+            prev.setAttribute("aria-pressed", "false");
+          }
+          highlightedRows.clear();
+          if (already && !hadMultiple) {
+            lastFocusedRow = btn;
+            syncClearButton();
+            announce("Row highlight cleared");
+            return;
+          }
+        }
+        const nextState = !already || (!additive && highlightedRows.size === 0);
+        btn.setAttribute("aria-pressed", nextState ? "true" : "false");
+        if (nextState) {
+          highlightedRows.add(btn);
+          announce(`Highlighted ${btn.getAttribute("aria-label")}`);
+        } else {
+          highlightedRows.delete(btn);
+          announce("Row highlight removed");
+        }
+        updateRovingTabindex(btn);
+        lastFocusedRow = btn;
+        syncClearButton();
+      }
+
+      function clearAllHighlights() {
+        for (const prev of highlightedRows) {
+          prev.setAttribute("aria-pressed", "false");
+        }
+        highlightedRows.clear();
+        syncClearButton();
+        announce("All highlights cleared");
+      }
+
+      function syncClearButton() {
+        clearHlBtn.hidden = highlightedRows.size === 0;
+      }
+
+      function updateRovingTabindex(activeBtn) {
+        const regKey = `${activeBtn.dataset.page}-${activeBtn.dataset.table}-${activeBtn.dataset.col}`;
+        const list = rowRegistry.get(regKey);
+        if (!list) return;
+        for (const el of list) el.tabIndex = el === activeBtn ? 0 : -1;
+      }
+
+      clearHlBtn.addEventListener("click", clearAllHighlights);
+
+      // ─── Keyboard Navigation (ArrowUp/Down moves highlighted row, Esc clears) ───
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!tocPopover.hidden) {
+            setTocOpen(false);
+            tocToggle.focus();
+            return;
+          }
+          if (!findBar.hidden) {
+            setFindOpen(false);
+            findToggle.focus();
+            return;
+          }
+          if (highlightedRows.size > 0) {
+            clearAllHighlights();
+          }
+          return;
+        }
+
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && lastFocusedRow && highlightedRows.size > 0) {
+          const regKey = `${lastFocusedRow.dataset.page}-${lastFocusedRow.dataset.table}-${lastFocusedRow.dataset.col}`;
+          const list = rowRegistry.get(regKey);
+          if (!list) return;
+          const idx = list.indexOf(lastFocusedRow);
+          const nextIdx = e.key === "ArrowDown" ? idx + 1 : idx - 1;
+          if (nextIdx >= 0 && nextIdx < list.length) {
+            e.preventDefault();
+            const nextBtn = list[nextIdx];
+            toggleRowHighlight(nextBtn, false);
+            nextBtn.focus({ preventScroll: true });
+            ensureRowVisible(nextBtn);
+          }
+        }
+      });
+
+      function ensureRowVisible(btn) {
+        const r = btn.getBoundingClientRect();
+        const minY = TOOLBAR_H + 100;
+        const maxY = window.innerHeight - 28;
+        if (r.top < minY) {
+          window.scrollBy({ top: r.top - minY - 16, behavior: "smooth" });
+        } else if (r.bottom > maxY) {
+          window.scrollBy({ top: r.bottom - maxY + 16, behavior: "smooth" });
+        }
+      }
+
+      // ─── Zoom Controls ───
+      function computeDefaultZoom() {
+        const avail = Math.max(320, window.innerWidth - 40);
+        const fit = avail / (PAGE_W_PT * BASE_PT);
+        return Math.max(0.55, Math.min(1.05, Math.round(fit * 20) / 20));
+      }
+
+      function applyZoom(newZoom) {
+        const clamped = Math.max(0.5, Math.min(2.5, Math.round(newZoom * 100) / 100));
+        // Keep viewport scroll anchored proportionally around current vertical position
+        const oldPt = BASE_PT * zoomFactor;
+        const newPt = BASE_PT * clamped;
+        const ratio = newPt / oldPt;
+        const prevY = window.scrollY;
+        const prevX = window.scrollX;
+
+        zoomFactor = clamped;
+        document.documentElement.style.setProperty("--pt", `${newPt}px`);
+        zoomLabel.textContent = `${Math.round(zoomFactor * 100)}%`;
+
+        if (prevY > 0) {
+          window.scrollTo({
+            top: prevY * ratio,
+            left: prevX * ratio,
+            behavior: "instant",
+          });
+        }
+        scheduleStuckUpdate();
+      }
+
+      zoomOutBtn.addEventListener("click", () => applyZoom(zoomFactor - 0.15));
+      zoomInBtn.addEventListener("click", () => applyZoom(zoomFactor + 0.15));
+      fitWidthBtn.addEventListener("click", () => {
+        const avail = Math.max(320, window.innerWidth - 36);
+        applyZoom(avail / (PAGE_W_PT * BASE_PT));
+      });
+
+      // Ctrl/Cmd + mouse wheel zoom (standard PDF viewer behavior)
+      window.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+          applyZoom(zoomFactor + delta);
+        }
+      }, { passive: false });
+
+      // ─── Page Tracking & Navigation ───
+      function updateCurrentPageUI(pno) {
+        currentPage = pno;
+        if (document.activeElement !== pageInput) {
+          pageInput.value = String(pno);
+        }
+        const bp = DATA.pages[pno - 1]?.bookPage || 850 + pno;
+        bookPageHint.textContent = `(p. ${bp})`;
+
+        // Highlight active table in TOC dropdown
+        let activeTocPage = 1;
+        for (const item of DATA.toc) {
+          if (item.page <= pno) activeTocPage = item.page;
+        }
+        for (const btn of tocButtons) {
+          btn.classList.toggle("is-active", Number(btn.dataset.page) === activeTocPage);
+        }
+      }
+
+      function jumpToPage(pno) {
+        const target = Math.max(1, Math.min(TOTAL_PAGES, Math.round(pno)));
+        const el = pageEls[target - 1];
+        if (!el) return;
+        const y = el.getBoundingClientRect().top + window.scrollY - TOOLBAR_H - 10;
+        window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+        updateCurrentPageUI(target);
+        scheduleStuckUpdate();
+      }
+
+      prevPageBtn.addEventListener("click", () => jumpToPage(currentPage - 1));
+      nextPageBtn.addEventListener("click", () => jumpToPage(currentPage + 1));
+
+      pageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const val = parseInt(pageInput.value, 10);
+          if (!Number.isNaN(val)) {
+            // Allow entering either PDF page (1–44) OR textbook page (851–894)!
+            if (val >= 851 && val <= 894) jumpToPage(val - 850);
+            else jumpToPage(val);
+          }
+          pageInput.blur();
+        }
+      });
+
+      const pageObserver = new IntersectionObserver(
+        (entries) => {
+          let best = null;
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            if (!best || entry.intersectionRatio > best.intersectionRatio) best = entry;
+          }
+          if (best) updateCurrentPageUI(Number(best.target.dataset.page));
+        },
+        { rootMargin: `-${TOOLBAR_H}px 0px -45% 0px`, threshold: [0.05, 0.25, 0.5] }
+      );
+      for (const el of pageEls) pageObserver.observe(el);
+
+      // ─── TOC Dropdown Toggle ───
+      function setTocOpen(open) {
+        tocPopover.hidden = !open;
+        tocToggle.setAttribute("aria-expanded", String(open));
+        if (open) setFindOpen(false);
+      }
+
+      tocToggle.addEventListener("click", () => setTocOpen(tocPopover.hidden));
+      document.addEventListener("click", (e) => {
+        if (!tocPopover.hidden && !tocPopover.contains(e.target) && !tocToggle.contains(e.target)) {
+          setTocOpen(false);
+        }
+      });
+
+      // ─── Lightweight Page/Row Search ───
+      let findMatches = []; // [{page, rowBtn}]
+      let findIdx = -1;
+
+      function setFindOpen(open) {
+        findBar.hidden = !open;
+        findToggle.setAttribute("aria-expanded", String(open));
+        if (open) {
+          setTocOpen(false);
+          findInput.focus();
+          findInput.select();
+        } else {
+          findCount.textContent = "";
+        }
+      }
+
+      findToggle.addEventListener("click", () => setFindOpen(findBar.hidden));
+      findClose.addEventListener("click", () => setFindOpen(false));
+
+      function runFind(query) {
+        findMatches = [];
+        findIdx = -1;
+        const q = query.trim().toLowerCase();
+        if (!q) {
+          findCount.textContent = "";
+          return;
+        }
+        // Search rows first for exact highlight jumps, plus pages with no table matches (e.g. charts)
+        for (const p of DATA.pages) {
+          let pageMatchedRow = false;
+          p.tables.forEach((t, ti) => {
+            t.rows.forEach((r, ri) => {
+              if (r.label.toLowerCase().includes(q)) {
+                const btn = viewer.querySelector(
+                  `.row-hit[data-page="${p.page}"][data-table="${ti}"][data-row="${ri}"]`
+                );
+                if (btn) {
+                  findMatches.push({ page: p.page, rowBtn: btn });
+                  pageMatchedRow = true;
+                }
+              }
+            });
+          });
+          if (!pageMatchedRow && p.searchText.toLowerCase().includes(q)) {
+            findMatches.push({ page: p.page, rowBtn: null });
+          }
+        }
+        if (findMatches.length === 0) {
+          findCount.textContent = "0 / 0";
+          return;
+        }
+        gotoMatch(0);
+      }
+
+      function gotoMatch(idx) {
+        if (!findMatches.length) return;
+        findIdx = ((idx % findMatches.length) + findMatches.length) % findMatches.length;
+        findCount.textContent = `${findIdx + 1} / ${findMatches.length}`;
+        const m = findMatches[findIdx];
+        if (m.rowBtn) {
+          toggleRowHighlight(m.rowBtn, false);
+          ensureRowVisible(m.rowBtn);
+        } else {
+          jumpToPage(m.page);
+        }
+      }
+
+      let findTimer = 0;
+      findInput.addEventListener("input", () => {
+        clearTimeout(findTimer);
+        findTimer = setTimeout(() => runFind(findInput.value), 120);
+      });
+      findInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (findMatches.length) gotoMatch(findIdx + (e.shiftKey ? -1 : 1));
+          else runFind(findInput.value);
+        }
+      });
+      findNext.addEventListener("click", () => gotoMatch(findIdx + 1));
+      findPrev.addEventListener("click", () => gotoMatch(findIdx - 1));
+
+      // ─── Helpers ───
+      function announce(msg) {
+        announcer.textContent = "";
+        requestAnimationFrame(() => { announcer.textContent = msg; });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => (
+          { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+        ));
+      }
+
+      // ─── Initialize ───
+      applyZoom(zoomFactor);
+      updateCurrentPageUI(1);
+      window.addEventListener("load", scheduleStuckUpdate);
+    })();
+  </script>
+</body>
+</html>
