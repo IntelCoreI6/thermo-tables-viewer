@@ -208,7 +208,7 @@
       position: fixed;
       top: calc(var(--toolbar-h) + 4px);
       left: 10px;
-      width: 340px;
+      width: 440px;
       max-width: calc(100vw - 20px);
       max-height: calc(100vh - var(--toolbar-h) - 18px);
       overflow-y: auto;
@@ -252,16 +252,17 @@
     .toc-code {
       font-weight: 600;
       color: #f3a6a6;
-      flex: 0 0 74px;
+      flex: 0 0 38px;
       font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .toc-label {
       flex: 1 1 auto;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: normal;
+      overflow-wrap: break-word;
       color: #e8eaed;
     }
 
@@ -609,12 +610,13 @@
 
       // ─── Render TOC Dropdown ───
       const tocButtons = DATA.toc.map((item) => {
+        const shortCode = item.code.replace(/^(TABLE|FIGURE)\s+/i, "");
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "toc-item";
         btn.dataset.page = item.page;
         btn.innerHTML =
-          `<span class="toc-code">${escapeHtml(item.code)}</span>` +
+          `<span class="toc-code">${escapeHtml(shortCode)}</span>` +
           `<span class="toc-label">${escapeHtml(item.title)}</span>` +
           `<span class="toc-pg">${item.bookPage}</span>`;
         btn.addEventListener("click", () => {
