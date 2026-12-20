@@ -621,7 +621,6 @@
           `<span class="toc-pg">${item.bookPage}</span>`;
         btn.addEventListener("click", () => {
           jumpToPage(item.page);
-          setTocOpen(false);
         });
         tocPopover.appendChild(btn);
         return btn;
@@ -1076,11 +1075,6 @@
       }
 
       tocToggle.addEventListener("click", () => setTocOpen(tocPopover.hidden));
-      document.addEventListener("click", (e) => {
-        if (!tocPopover.hidden && !tocPopover.contains(e.target) && !tocToggle.contains(e.target)) {
-          setTocOpen(false);
-        }
-      });
 
       // ─── Lightweight Page/Row Search ───
       let findMatches = []; // [{page, rowBtn}]
