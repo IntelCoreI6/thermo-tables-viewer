@@ -331,6 +331,7 @@
       background: #ffffff;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
       color-scheme: light;
+      contain: layout style;
     }
 
     .pdf-page-img {
@@ -370,7 +371,6 @@
       z-index: 5;
       pointer-events: auto;
       mix-blend-mode: multiply;
-      transition: background-color 0.06s ease;
     }
 
     .row-hit:hover {
@@ -419,6 +419,7 @@
       overflow: hidden;
       background: var(--hdr-bg);
       opacity: 0; /* completely invisible while unstuck so original page renders untouched */
+      contain: layout style paint;
       transition: box-shadow 0.14s ease;
     }
 
@@ -630,6 +631,9 @@
       const pageEls = [];
       const rowRegistry = new Map(); // key "p-t-c" -> sorted array of row button elements
       const stickySlots = [];
+      const stickyByPage = new Map(); // page -> array of stickySlot entries
+      const pageImages = new Map(); // page -> array of <img> elements to prefetch eagerly
+      const searchIndex = []; // pre-indexed { page, rowBtn, textLower } for instant search
 
       const frag = document.createDocumentFragment();
       for (const p of DATA.pages) {
@@ -652,6 +656,11 @@
         img.loading = p.page <= 4 ? "eager" : "lazy";
         section.appendChild(img);
 
+        const imgsForPage = [img];
+        const slotsForPage = [];
+        pageImages.set(p.page, imgsForPage);
+        stickyByPage.set(p.page, slotsForPage);
+
         // Page 1 clickable TOC links
         if (p.tocLinks && p.tocLinks.length) {
           for (const lk of p.tocLinks) {
@@ -672,6 +681,7 @@
         }
 
         // Tables: sticky vector header (+ optional subheaders) + clickable full-row hitboxes
+        let pageHasRows = false;
         p.tables.forEach((t, ti) => {
           const hasSubs = Boolean(t.subheaders && t.subheaders.length);
           const padTop = 0.5;
@@ -685,6 +695,7 @@
 
           // Clickable row buttons (rendered underneath sticky header z-index)
           t.rows.forEach((r, ri) => {
+            pageHasRows = true;
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "row-hit";
@@ -705,6 +716,8 @@
             const regKey = `${p.page}-${ti}-${r.col}`;
             if (!rowRegistry.has(regKey)) rowRegistry.set(regKey, []);
             rowRegistry.get(regKey).push(btn);
+
+            searchIndex.push({ page: p.page, rowBtn: btn, textLower: r.label.toLowerCase() });
           });
 
           // Main sticky header region spanning [hdrY0 .. bodyY1]
@@ -739,9 +752,12 @@
           slot.appendChild(crop);
           region.appendChild(slot);
           section.appendChild(region);
+          imgsForPage.push(hdrImg);
 
           const subSlotsForTable = [];
-          stickySlots.push({ slot, region, hdrH: 0, subSlots: subSlotsForTable });
+          const mainEntry = { slot, region, hdrH: 0, subSlots: subSlotsForTable, page: p.page, _stuck: false };
+          stickySlots.push(mainEntry);
+          slotsForPage.push(mainEntry);
 
           // Optional left-stub sticky header (keeps multi-row left header like "Temperature, K" intact)
           if (t.subX0 != null && t.leftHdrEndY != null) {
@@ -774,7 +790,11 @@
             lSlot.appendChild(lCrop);
             lRegion.appendChild(lSlot);
             section.appendChild(lRegion);
-            stickySlots.push({ slot: lSlot, region: lRegion, hdrH: 0, subSlots: [] });
+            imgsForPage.push(lImg);
+
+            const lEntry = { slot: lSlot, region: lRegion, hdrH: 0, subSlots: [], page: p.page, _stuck: false };
+            stickySlots.push(lEntry);
+            slotsForPage.push(lEntry);
           }
 
           // Optional sticky sub-headers (e.g. P = 0.20 MPa blocks in A-6, A-7, A-13, A-2b, A-19, A-20, A-23)
@@ -814,34 +834,92 @@
               sSlot.appendChild(sCrop);
               sRegion.appendChild(sSlot);
               section.appendChild(sRegion);
-              const entry = { slot: sSlot, region: sRegion, hdrH, subSlots: [] };
+              imgsForPage.push(sImg);
+
+              const entry = { slot: sSlot, region: sRegion, hdrH, subSlots: [], page: p.page, _stuck: false };
               stickySlots.push(entry);
+              slotsForPage.push(entry);
               subSlotsForTable.push(entry);
             }
           }
         });
+
+        // Also index full page text for non-table pages (cover, charts) so search finds them too
+        if (!pageHasRows && p.searchText) {
+          searchIndex.push({ page: p.page, rowBtn: null, textLower: p.searchText.toLowerCase() });
+        }
 
         pageEls.push(section);
         frag.appendChild(section);
       }
       viewer.appendChild(frag);
 
-      // ─── Sticky Header Visibility Sync (works smoothly in ALL browsers!) ───
-      // Use IntersectionObserver + rAF scroll check so .is-stuck is exact at every zoom level
-      // even in browsers that don't yet support CSS @container scroll-state(stuck: top).
+      // ─── Sticky Header Visibility Sync (fast: only measures pages near viewport!) ───
+      const nearPages = new Set([1, 2, 3]);
       let stuckRaf = 0;
+
+      function prefetchPageRange(centerPage) {
+        for (let p = Math.max(1, centerPage - 1); p <= Math.min(TOTAL_PAGES, centerPage + 2); p++) {
+          const imgs = pageImages.get(p);
+          if (!imgs) continue;
+          for (const im of imgs) {
+            if (im.loading !== "eager") im.loading = "eager";
+          }
+        }
+      }
+
+      const nearObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const pno = Number(entry.target.dataset.page);
+            if (entry.isIntersecting) {
+              nearPages.add(pno);
+              prefetchPageRange(pno);
+            } else {
+              nearPages.delete(pno);
+              const slots = stickyByPage.get(pno);
+              if (slots) {
+                for (const item of slots) {
+                  if (item._stuck) {
+                    item.slot.classList.remove("is-stuck", "has-stuck-sub");
+                    item._stuck = false;
+                  }
+                }
+              }
+            }
+          }
+          scheduleStuckUpdate();
+        },
+        { rootMargin: "450px 0px 450px 0px", threshold: 0 }
+      );
+      for (const el of pageEls) nearObserver.observe(el);
+
       function updateStuckStates() {
         stuckRaf = 0;
         const ptPx = BASE_PT * zoomFactor;
-        for (const item of stickySlots) {
+        const activeItems = [];
+        for (const pno of nearPages) {
+          const slots = stickyByPage.get(pno);
+          if (slots) {
+            for (const item of slots) activeItems.push(item);
+          }
+        }
+        // Batch reads before writes to avoid layout thrashing
+        const states = activeItems.map((item) => {
           const rect = item.region.getBoundingClientRect();
           const stickLine = TOOLBAR_H + item.hdrH * ptPx;
-          const stuck = rect.top < stickLine - 0.5 && rect.bottom > stickLine + 12;
-          item.slot.classList.toggle("is-stuck", stuck);
-          item._stuck = stuck;
+          return rect.top < stickLine - 0.5 && rect.bottom > stickLine + 12;
+        });
+        for (let i = 0; i < activeItems.length; i++) {
+          const item = activeItems[i];
+          const stuck = states[i];
+          if (item._stuck !== stuck) {
+            item.slot.classList.toggle("is-stuck", stuck);
+            item._stuck = stuck;
+          }
         }
         // Suppress main header shadow whenever a sub-header is stuck directly underneath
-        for (const item of stickySlots) {
+        for (const item of activeItems) {
           if (item.subSlots && item.subSlots.length) {
             const anySubStuck = item.subSlots.some((s) => s._stuck);
             item.slot.classList.toggle("has-stuck-sub", anySubStuck);
@@ -915,8 +993,14 @@
 
       clearHlBtn.addEventListener("click", clearAllHighlights);
 
-      // ─── Keyboard Navigation (ArrowUp/Down moves highlighted row, Esc clears) ───
+      // ─── Keyboard Navigation (Ctrl/Cmd+F search, ArrowUp/Down row nav, Esc clears) ───
       document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f") {
+          e.preventDefault();
+          setFindOpen(true);
+          return;
+        }
+
         if (e.key === "Escape") {
           if (!tocPopover.hidden) {
             setTocOpen(false);
@@ -957,10 +1041,12 @@
         const r = btn.getBoundingClientRect();
         const minY = TOOLBAR_H + 100;
         const maxY = window.innerHeight - 28;
-        if (r.top < minY) {
-          window.scrollBy({ top: r.top - minY - 16, behavior: "smooth" });
-        } else if (r.bottom > maxY) {
-          window.scrollBy({ top: r.bottom - maxY + 16, behavior: "smooth" });
+        let delta = 0;
+        if (r.top < minY) delta = r.top - minY - 16;
+        else if (r.bottom > maxY) delta = r.bottom - maxY + 16;
+        if (delta !== 0) {
+          const behavior = Math.abs(delta) > window.innerHeight * 1.5 ? "auto" : "smooth";
+          window.scrollBy({ top: delta, behavior });
         }
       }
 
@@ -1075,6 +1161,11 @@
       }
 
       tocToggle.addEventListener("click", () => setTocOpen(tocPopover.hidden));
+      document.addEventListener("click", (e) => {
+        if (!tocPopover.hidden && !tocPopover.contains(e.target) && !tocToggle.contains(e.target)) {
+          setTocOpen(false);
+        }
+      });
 
       // ─── Lightweight Page/Row Search ───
       let findMatches = []; // [{page, rowBtn}]
@@ -1103,24 +1194,11 @@
           findCount.textContent = "";
           return;
         }
-        // Search rows first for exact highlight jumps, plus pages with no table matches (e.g. charts)
-        for (const p of DATA.pages) {
-          let pageMatchedRow = false;
-          p.tables.forEach((t, ti) => {
-            t.rows.forEach((r, ri) => {
-              if (r.label.toLowerCase().includes(q)) {
-                const btn = viewer.querySelector(
-                  `.row-hit[data-page="${p.page}"][data-table="${ti}"][data-row="${ri}"]`
-                );
-                if (btn) {
-                  findMatches.push({ page: p.page, rowBtn: btn });
-                  pageMatchedRow = true;
-                }
-              }
-            });
-          });
-          if (!pageMatchedRow && p.searchText.toLowerCase().includes(q)) {
-            findMatches.push({ page: p.page, rowBtn: null });
+        // Instant lookup against pre-indexed lowercase rows and non-table pages
+        for (let i = 0; i < searchIndex.length; i++) {
+          const item = searchIndex[i];
+          if (item.textLower.includes(q)) {
+            findMatches.push(item);
           }
         }
         if (findMatches.length === 0) {
